@@ -33,13 +33,7 @@ export function createD1Store(db: D1Database): Store {
 
   return {
     async list() {
-      // A brand new database starts with the sample list. Deleted rows count: it happens once.
-      if ((await db.prepare('SELECT COUNT(*) AS n FROM items').first<number>('n')) === 0) {
-        await reset();
-      }
-      const { results } = await db
-        .prepare('SELECT * FROM items WHERE deleted = 0 ORDER BY rowid')
-        .all<Row>();
+      const { results } = await db.prepare('SELECT * FROM items ORDER BY rowid').all<Row>();
       return results.map(toItem);
     },
     async get(itemId) {

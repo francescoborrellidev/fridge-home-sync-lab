@@ -16,6 +16,7 @@ export interface Commit {
 export type CommitResult = 'committed' | 'stale' | 'duplicate';
 
 export interface Store {
+  /** Every row, deleted ones included: a device must be able to tell what was removed. */
   list(): Promise<Item[]>;
   get(itemId: string): Promise<Item | null>;
   outcomeOf(mutationId: string): Promise<Outcome | null>;
@@ -45,6 +46,10 @@ export interface ServerState {
   outcomes: Record<string, Outcome>;
 }
 
+// Ids come from clients: `constructor` must not find what every object inherits.
+const own = <T>(record: Record<string, T>, key: string): T | undefined =>
+  Object.hasOwn(record, key) ? record[key] : undefined;
+
 export const serverState = (seed: readonly Item[]): ServerState => ({
   items: Object.fromEntries(seed.map((item) => [item.id, item])),
   outcomes: {},
@@ -54,19 +59,19 @@ export const serverState = (seed: readonly Item[]): ServerState => ({
 export function createBoxStore(box: Box<ServerState>, seed: readonly Item[]): Store {
   return {
     async list() {
-      return Object.values((await box.read()).items).filter((item) => !item.deleted);
+      return Object.values((await box.read()).items);
     },
     async get(itemId) {
-      return (await box.read()).items[itemId] ?? null;
+      return own((await box.read()).items, itemId) ?? null;
     },
     async outcomeOf(mutationId) {
-      return (await box.read()).outcomes[mutationId] ?? null;
+      return own((await box.read()).outcomes, mutationId) ?? null;
     },
     async commit({ mutationId, itemId, outcome, expectedVersion, write }) {
       let result: CommitResult = 'committed';
       await box.update((state) => {
-        if (state.outcomes[mutationId]) result = 'duplicate';
-        else if ((state.items[itemId]?.version ?? 0) !== expectedVersion) result = 'stale';
+        if (own(state.outcomes, mutationId)) result = 'duplicate';
+        else if ((own(state.items, itemId)?.version ?? 0) !== expectedVersion) result = 'stale';
         else {
           state.outcomes[mutationId] = outcome;
           if (write) state.items[itemId] = write;

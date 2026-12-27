@@ -17,7 +17,8 @@ async function post<T>(path: string, body: unknown) {
 const send = (change: Mutation) => post<Outcome>('/api/mutations', change);
 const items = async () => {
   const response = await fetch(`${BASE}/api/items`);
-  return (await response.json<{ items: Item[] }>()).items;
+  const { items: rows } = await response.json<{ items: Item[] }>();
+  return rows.filter((item) => !item.deleted);
 };
 const find = async (id: string) => (await items()).find((item) => item.id === id);
 

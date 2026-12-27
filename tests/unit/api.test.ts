@@ -27,7 +27,7 @@ async function send(change: Mutation) {
   const response = await request(JSON.stringify(change));
   return { status: response.status, outcome: (await response.json()) as Outcome };
 }
-const rows = () => store.list();
+const rows = async () => (await store.list()).filter((item) => !item.deleted);
 
 describe('store', () => storeContract(() => store));
 

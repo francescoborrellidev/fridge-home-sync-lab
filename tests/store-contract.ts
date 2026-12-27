@@ -41,4 +41,13 @@ export function storeContract(getStore: () => Store): void {
     expect((await getStore().get('contract-item'))?.name).toBe('first');
     expect(await getStore().outcomeOf('m1')).toEqual(applied(item(1, 'first')));
   });
+
+  it('treats names of object properties as ordinary ids', async () => {
+    expect(await getStore().get('constructor')).toBeNull();
+    expect(await getStore().outcomeOf('constructor')).toBeNull();
+    expect(await commit('constructor', 0, { ...item(1, 'first'), id: 'constructor' })).toBe(
+      'committed',
+    );
+    expect((await getStore().get('constructor'))?.name).toBe('first');
+  });
 }
