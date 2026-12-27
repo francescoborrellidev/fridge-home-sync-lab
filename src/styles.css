@@ -1,0 +1,435 @@
+/* A kitchen: tiled wall, one enamelled board per phone, paper list, till-receipt outbox. */
+:root {
+  color-scheme: light;
+  --wall: #dfe9e4;
+  --grout: #cbdad3;
+  --ink: #16221f;
+  --ink-soft: #485752;
+  --paper: #fffdf7;
+  --rule: #d9d3c3;
+  --pine: #14433c;
+  --alex: #24489f;
+  --sam: #a2321f;
+  --warn: #8a2a12;
+  --warn-tint: #fbe7d6;
+  --round: ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Display', system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--wall);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 1rem clamp(0.75rem, 3vw, 2.5rem) 3rem;
+  background-image:
+    linear-gradient(var(--grout) 2px, transparent 2px),
+    linear-gradient(90deg, var(--grout) 2px, transparent 2px);
+  background-size: 96px 96px;
+  min-height: 100vh;
+}
+#root {
+  max-width: 68rem;
+  margin: 0 auto;
+}
+::selection {
+  background: #f4c95d;
+  color: var(--ink);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--round);
+  line-height: 1.15;
+  margin: 0;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--pine);
+}
+h2 {
+  font-size: 1.4rem;
+}
+h3 {
+  font-size: 0.9rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  caret-color: var(--pine);
+  accent-color: var(--pine);
+}
+button,
+select {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  padding: 0.35rem 1rem;
+  cursor: pointer;
+}
+button {
+  font-weight: 600;
+  transition: background-color 120ms ease-out;
+}
+button:hover:not(:disabled) {
+  background: #efe9d8;
+}
+button.primary {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--paper);
+}
+button.primary:hover:not(:disabled) {
+  background: #0d302b;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #b86e00;
+  outline-offset: 2px;
+}
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: end;
+  justify-content: space-between;
+}
+.masthead p {
+  margin: 0.25rem 0 0;
+  max-width: 34rem;
+}
+.demo-actions,
+.choices,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.notice {
+  margin: 0.75rem 0;
+  min-height: 1.45em;
+  font-weight: 600;
+}
+
+.switcher {
+  display: none;
+}
+.phones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+}
+.phone {
+  --enamel: var(--alex);
+  background: var(--enamel);
+  border-radius: 1.75rem;
+  padding: 0.6rem;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.35) inset,
+    0 14px 28px -14px rgb(12 40 34 / 0.55);
+}
+.phone-sam {
+  --enamel: var(--sam);
+}
+.phone-head {
+  color: var(--paper);
+  padding: 0.6rem 0.75rem 0.85rem;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+.switch {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 700;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.switch input {
+  appearance: none;
+  width: 2.9rem;
+  height: 1.6rem;
+  margin: 0;
+  border-radius: 999px;
+  border: 2px solid var(--paper);
+  background: radial-gradient(circle at 0.7rem 50%, var(--paper) 0.45rem, transparent 0.5rem);
+  cursor: pointer;
+}
+.switch input:checked {
+  background: radial-gradient(
+    circle at calc(100% - 0.7rem) 50%,
+    var(--enamel) 0.45rem,
+    var(--paper) 0.5rem
+  );
+}
+.phone-head :focus-visible {
+  outline-color: #ffd36b;
+}
+.status {
+  grid-column: 1 / -1;
+  margin: 0;
+  min-height: 2.9em;
+}
+.tools {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+.tools label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tools button,
+.tools select {
+  border-color: var(--paper);
+  color: var(--ink);
+}
+
+.paper {
+  background: var(--paper);
+  border-radius: 1.2rem;
+  padding: 0.85rem;
+}
+.item-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+.item-form label {
+  display: grid;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.item-form input {
+  min-height: 2.75rem;
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+  border: 1.5px solid #6f7d77;
+  border-radius: 0.6rem;
+  background: #fff;
+  padding: 0.3rem 0.6rem;
+  color: var(--ink);
+}
+.grow {
+  flex: 1 1 6rem;
+}
+.amount {
+  flex: 0 1 5.5rem;
+}
+.items {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+}
+.items > li {
+  border-top: 1.5px dashed var(--rule);
+  padding: 0.4rem 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    'buy buy edit bin'
+    'quantity stamp edit bin';
+  column-gap: 0.4rem;
+  align-items: center;
+}
+.buy {
+  grid-area: buy;
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  min-height: 1.9rem;
+  cursor: pointer;
+}
+.buy input {
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0;
+  flex: none;
+}
+.name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.buy input:checked + .name {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+.quantity {
+  grid-area: quantity;
+  padding-left: 2rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.stamp {
+  grid-area: stamp;
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+}
+.stamp svg {
+  width: 14px;
+  height: 14px;
+}
+[data-state='pending'] .stamp {
+  border: 1.5px dashed var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-state='conflict'] .stamp {
+  background: var(--warn);
+  color: var(--paper);
+  font-weight: 700;
+}
+button.icon {
+  grid-area: edit;
+  width: 2.75rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+  background: transparent;
+}
+button.icon + button.icon {
+  grid-area: bin;
+}
+
+.conflict {
+  background: var(--warn-tint);
+  border: 1.5px solid var(--warn);
+  border-radius: 0.9rem;
+  padding: 0.75rem;
+  margin-top: 0.4rem;
+  animation: drop 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes drop {
+  from {
+    transform: translateY(-0.5rem);
+    clip-path: inset(0 0 60% 0);
+  }
+}
+.conflict > p {
+  margin: 0 0 0.6rem;
+  font-weight: 650;
+  color: var(--warn);
+}
+.versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+/* Two price tags, side by side. */
+.version {
+  background: var(--paper);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.65rem;
+}
+.version h3 {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.version p {
+  display: grid;
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+}
+.version strong {
+  font-family: var(--round);
+  font-size: 1.15rem;
+}
+
+.error {
+  color: var(--warn);
+  font-weight: 650;
+}
+.empty {
+  color: var(--ink-soft);
+}
+
+.receipt {
+  margin: 0.7rem 0.5rem 0.1rem;
+  background: var(--paper);
+  padding: 0.7rem 0.85rem 1.1rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  /* Torn-off bottom edge. */
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px
+    100%;
+}
+.receipt h3 {
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+.receipt p {
+  margin: 0.3rem 0 0;
+}
+.receipt ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.3rem 0 0;
+}
+.receipt li span:last-child {
+  flex: none;
+}
+.receipt li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px dotted var(--ink-soft);
+  padding: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.99rem) {
+  .phones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phone[data-shown='false'] {
+    display: none;
+  }
+  .switcher {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .switcher button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
