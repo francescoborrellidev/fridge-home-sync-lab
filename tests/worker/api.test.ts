@@ -15,8 +15,10 @@ async function post<T>(path: string, body: unknown) {
   return { status: response.status, data: (await response.json()) as T };
 }
 const send = (change: Mutation) => post<Outcome>('/api/mutations', change);
-const items = async () =>
-  ((await (await fetch(`${BASE}/api/items`)).json()) as { items: Item[] }).items;
+const items = async () => {
+  const response = await fetch(`${BASE}/api/items`);
+  return (await response.json<{ items: Item[] }>()).items;
+};
 const find = async (id: string) => (await items()).find((item) => item.id === id);
 
 beforeEach(async () => {

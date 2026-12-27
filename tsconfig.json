@@ -19,5 +19,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "shared", "scripts", "tests", "*.config.ts"]
+  "include": ["src", "shared", "scripts", "tests", "*.config.ts"],
+  "exclude": ["tests/worker"]
 }

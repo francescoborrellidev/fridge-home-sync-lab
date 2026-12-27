@@ -18,7 +18,7 @@
     "preview": "vite preview",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json && tsc -p tests/worker/tsconfig.json",
     "test": "vitest run --project unit",
     "test:worker": "vitest run --project worker",
     "test:e2e": "npm run build && playwright test",
