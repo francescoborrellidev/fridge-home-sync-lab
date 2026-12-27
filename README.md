@@ -37,6 +37,8 @@ There is no hosted demo: clone the repository and run it on your machine.
 - Idempotent server: the same mutation id gets the same outcome and has one effect.
 - Atomic version check on every write, with field-level merge and an explicit choice when a merge
   would discard someone's change. [Sync contract and conflict table](docs/sync-contract.md).
+- A change the server rejects as invalid is set aside, to be discarded, without blocking other
+  items.
 - Retry with backoff, and at once when the browser comes back online, the page returns to the
   foreground or you press **Sync now**. No Background Sync.
 - Installable PWA: manifest, icons, and a service worker that caches the application shell, with a
@@ -72,7 +74,8 @@ npm run dev:worker   # applies migrations, serves the API on :8792
 npm run dev:full     # in a second terminal: the UI on :5190, proxying /api
 ```
 
-The data persists in `.wrangler/` between runs; **Reset demo** restores the sample list. In the
+The browser keeps this mode's data apart from the simulation's, so nothing queued in one is sent to
+the other. The server's data persists in `.wrangler/` between runs; **Reset demo** restores the sample list. In the
 browser console a refused mutation appears as a `409` request: that is the contract.
 
 ## Checks
@@ -98,8 +101,6 @@ npm run test:e2e      # build, then sync, offline reload, keyboard and axe check
   rule for devices that have been away longer than that.
 - Unsent changes live in browser storage. Clearing site data loses them, and the app does not ask for
   persistent storage.
-- A mutation the server rejects as invalid (`400`) would be retried and block the queue behind it.
-  The app validates the same limits before queueing, so this needs a client and server out of step.
 - The other phone's changes arrive by polling every few seconds.
 - Needs a current browser (Web Locks, IndexedDB, service workers). Automated tests run on Chromium
   only.

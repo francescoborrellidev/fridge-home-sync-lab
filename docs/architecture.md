@@ -66,8 +66,12 @@ deciding again.
 
 The build writes the list of files and a hash of their contents into `sw.js`. A new deploy changes
 the hash, so it installs into its own cache and waits. The page offers **Update and reload**; only
-then does the new worker take over and delete the old cache. This way a running page never loses the
-files it was built from.
+then does the new worker take over and delete the old cache.
+
+It takes over every open tab at once. Another tab keeps running the old page, which has already
+loaded its files (one script, one stylesheet, no lazy chunks), and reloads when its own button is
+pressed. An app that loads code on demand would need to keep the old cache until its last tab
+closed.
 
 ## Trade-offs
 

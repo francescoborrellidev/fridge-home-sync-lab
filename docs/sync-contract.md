@@ -19,7 +19,7 @@ A **mutation** is one change made on one device:
 
 | Request               | Response                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------- |
-| `GET /api/items`      | `200 { items }`, without deleted ones                                                             |
+| `GET /api/items`      | `200 { items }`, deleted ones included (`deleted: true`)                                          |
 | `POST /api/mutations` | `200 { status: "applied", item }` or `409 { status: "conflict", reason, current }`                |
 | `POST /api/reset`     | `200 { items }`: the sample list, all history dropped                                             |
 | errors                | `400` invalid, `404`, `413` too large, `415` not JSON, `500`, each `{ error: { code, message } }` |
@@ -58,10 +58,18 @@ Device A's change has arrived first; device B was looking at the older item.
   that, it is sent again and rule 1 makes that harmless.
 - A network error or `500` stops the queue, which keeps its order. It retries after 2, 4, 8, 16 and
   then every 30 seconds, or at once on the triggers listed in the README.
+- Switching a device offline stops the queue. A request already on its way is allowed to finish, and
+  the status line says so until it does.
 - A `409` marks that mutation as refused. **Later mutations for the same item are held**; other items
   carry on.
-- The person chooses between the server's row and theirs: the server's row plus every field their
-  held changes had touched. _Keep mine_ replaces the whole chain with one new mutation based on the
-  row shown (which can be refused again if it has moved meanwhile). _Use the server version_ drops
-  the chain.
+- The person chooses between the server's row and theirs: the server's row with each held change
+  applied on top, in order, so the last thing they wanted wins even if it is where they started.
+  _Keep mine_ replaces the whole chain with one new mutation based on the row shown. _Use the server
+  version_ drops the chain.
+- While a conflict waits, each refresh updates the server's side, including a deletion. If the
+  waiting change was itself a deletion, there is nothing left to choose and it is dropped.
+- A `400` or `413` means the request itself is wrong and resending it cannot help. The mutation is set
+  aside with the server's message, later ones for that item are held, other items carry on, and the
+  only action is to discard them. To correct it, discard and make the change again. Any other error
+  status is retried.
 - Tabs on the same device share the outbox. A lock lets one of them send at a time.
