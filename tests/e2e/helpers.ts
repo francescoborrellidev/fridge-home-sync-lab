@@ -13,7 +13,7 @@ export const test = base.extend<{ consoleErrors: undefined }>({
   ],
 });
 
-export function watch(context: BrowserContext, errors: string[]): void {
+function watch(context: BrowserContext, errors: string[]): void {
   context.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });

@@ -128,12 +128,15 @@ test('text being typed is not replaced when the other phone deletes the item', a
   await expect(sam.root.getByRole('button', { name: 'Restore with my version' })).toBeVisible();
 });
 
-test('reset during a send leaves nothing behind', async ({ page }) => {
+test('a send that overlaps a reset cannot bring data back', async ({ page }) => {
   await open(page);
   const alex = phone(page, 'Alex');
-  await alex.add('Lemons');
   await page.getByRole('button', { name: 'Reset demo' }).click();
+  // Added while the reset is still waiting for the server.
+  await alex.add('Lemons');
   await expect(page.getByText('Demo reset to the sample list.')).toBeVisible();
+  // The simulated server lives in the page: give a stray request time to land before reloading.
+  await page.waitForTimeout(1000);
   await page.reload();
   await expect(alex.status).toHaveText(CONFIRMED);
   await expect(alex.row('Lemons')).toHaveCount(0);

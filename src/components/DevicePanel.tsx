@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { fieldsOf, type Fields } from '../../shared/domain.ts';
+import { fieldsOf, sameFields, type Fields } from '../../shared/domain.ts';
 import type { Device } from '../sync/device.ts';
 import { visibleItems, type DeviceState, type VisibleItem } from '../sync/engine.ts';
 import type { Fault } from '../sync/transport.ts';
@@ -36,6 +36,7 @@ export function DevicePanel(props: { device: Device; owner: string; shown: boole
   /** True once the change is safely on this phone. */
   const save = async (item: VisibleItem | null, after: Fields | null): Promise<boolean> => {
     setStorageError('');
+    if (item && after && sameFields(item, after)) return true;
     try {
       await device.change({
         itemId: item?.id ?? crypto.randomUUID(),
