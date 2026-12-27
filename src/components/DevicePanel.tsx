@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { fieldsOf, sameFields, type Fields } from '../../shared/domain.ts';
+import { statusText } from '../status.ts';
 import type { Device } from '../sync/device.ts';
-import { visibleItems, type DeviceState, type VisibleItem } from '../sync/engine.ts';
+import { visibleItems, type VisibleItem } from '../sync/engine.ts';
 import type { Fault } from '../sync/transport.ts';
 import { Conflict } from './Conflict.tsx';
 import { BinIcon, PencilIcon, PhoneIcon, TickIcon } from './icons.tsx';
@@ -11,19 +12,6 @@ import { Outbox } from './Outbox.tsx';
 /** Focus an element once React has put it on screen. */
 const focusLater = (id: string) =>
   requestAnimationFrame(() => document.getElementById(id)?.focus());
-
-const changes = (count: number) => (count === 1 ? '1 change' : `${count} changes`);
-
-function statusText(data: DeviceState, syncing: boolean, error: string | null): string {
-  const waiting = data.outbox.length;
-  const conflicts = data.outbox.filter((entry) => entry.conflict).length;
-  const local = waiting ? `${changes(waiting)} saved on this phone only.` : '';
-  if (!data.online) return `Offline. ${local || 'Nothing waiting.'}`;
-  if (error) return `${error} ${local} Retrying.`;
-  if (conflicts) return `Needs your choice. ${local}`;
-  if (syncing) return `Sending. ${local}`;
-  return waiting ? local : 'Everything confirmed by the server.';
-}
 
 export function DevicePanel(props: { device: Device; owner: string; shown: boolean }) {
   const { device, owner, shown } = props;
@@ -92,12 +80,17 @@ export function DevicePanel(props: { device: Device; owner: string; shown: boole
             role="switch"
             checked={data?.online ?? true}
             disabled={!data}
-            onChange={(event) => void device.setOnline(event.target.checked)}
+            onChange={(event) => {
+              setStorageError('');
+              device
+                .setOnline(event.target.checked)
+                .catch(() => setStorageError('The switch could not be saved on this phone.'));
+            }}
           />
           Online
         </label>
         <p className="status" role="status">
-          {data ? statusText(data, syncing, error) : 'Opening the list…'}
+          {data ? statusText(data, syncing, error) : (error ?? 'Loading the list…')}
         </p>
         <div className="tools">
           <button type="button" disabled={!data?.online} onClick={() => void device.retryNow()}>
@@ -129,77 +122,90 @@ export function DevicePanel(props: { device: Device; owner: string; shown: boole
             {storageError}
           </p>
         )}
-        {data && rows.length === 0 && <p className="empty">Nothing to buy. Add something above.</p>}
+        {data?.loaded && rows.length === 0 && (
+          <p className="empty">Nothing to buy. Add something above.</p>
+        )}
         <ul className="items" aria-label={`${owner}’s shopping list`}>
-          {rows.map((item) => (
-            <li key={item.id} data-state={item.state}>
-              {orphan?.id === item.id && (
-                <p className="error" role="alert">
-                  &ldquo;{item.name}&rdquo; was removed while you were editing. Saving will ask you
-                  what to keep.
-                </p>
-              )}
-              {editing?.id === item.id ? (
-                editForm(editing)
-              ) : (
-                <div className="row">
-                  <label className="buy">
-                    <input
-                      type="checkbox"
-                      checked={item.done}
-                      disabled={item.state === 'conflict'}
-                      onChange={() => void save(item, { ...fieldsOf(item), done: !item.done })}
-                    />
-                    <span className="name">{item.name}</span>
-                  </label>
-                  <span className="quantity">{item.quantity}</span>
-                  <span className="stamp">
-                    {item.state === 'confirmed' ? <TickIcon /> : <PhoneIcon />}
-                    {
+          {rows.map((item) => {
+            // Not `disabled`: that would throw keyboard focus away when a conflict arrives.
+            const stuck = item.state === 'conflict' || item.state === 'refused';
+            return (
+              <li key={item.id} data-state={item.state}>
+                {orphan?.id === item.id && (
+                  <p className="error" role="alert">
+                    &ldquo;{item.name}&rdquo; was removed while you were editing. Saving will ask
+                    you what to keep.
+                  </p>
+                )}
+                {editing?.id === item.id ? (
+                  editForm(editing)
+                ) : (
+                  <div className="row">
+                    <label className="buy">
+                      <input
+                        type="checkbox"
+                        checked={item.done}
+                        aria-disabled={stuck}
+                        onChange={() => {
+                          if (!stuck) void save(item, { ...fieldsOf(item), done: !item.done });
+                        }}
+                      />
+                      <span className="name">{item.name}</span>
+                    </label>
+                    <span className="quantity">{item.quantity}</span>
+                    <span className="stamp">
+                      {item.state === 'confirmed' ? <TickIcon /> : <PhoneIcon />}
                       {
-                        confirmed: 'on server',
-                        pending: 'on this phone',
-                        conflict: 'conflict',
-                      }[item.state]
-                    }
-                  </span>
-                  <button
-                    type="button"
-                    className="icon"
-                    id={id(`edit-${item.id}`)}
-                    aria-label={`Edit ${item.name}`}
-                    disabled={item.state === 'conflict'}
-                    onClick={() => setEditing(item)}
-                  >
-                    <PencilIcon />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon"
-                    aria-label={`Delete ${item.name}`}
-                    disabled={item.state === 'conflict'}
-                    onClick={() => {
-                      void save(item, null).then((saved) => saved && focusLater(id('add')));
+                        {
+                          confirmed: 'on server',
+                          pending: 'on this phone',
+                          conflict: 'conflict',
+                          refused: 'refused',
+                        }[item.state]
+                      }
+                    </span>
+                    <button
+                      type="button"
+                      className="icon"
+                      id={id(`edit-${item.id}`)}
+                      aria-label={`Edit ${item.name}`}
+                      aria-disabled={stuck}
+                      onClick={() => {
+                        if (!stuck) setEditing(item);
+                      }}
+                    >
+                      <PencilIcon />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon"
+                      aria-label={`Delete ${item.name}`}
+                      aria-disabled={stuck}
+                      onClick={() => {
+                        if (stuck) return;
+                        void save(item, null).then((saved) => saved && focusLater(id('add')));
+                      }}
+                    >
+                      <BinIcon />
+                    </button>
+                  </div>
+                )}
+                {data && stuck && (
+                  <Conflict
+                    outbox={data.outbox}
+                    itemId={item.id}
+                    name={item.name}
+                    onChoose={(choice) => {
+                      void device
+                        .resolve(item.id, choice)
+                        .then(() => focusLater(id('title')))
+                        .catch(() => setStorageError('Your choice could not be saved. Try again.'));
                     }}
-                  >
-                    <BinIcon />
-                  </button>
-                </div>
-              )}
-              {data && item.state === 'conflict' && (
-                <Conflict
-                  outbox={data.outbox}
-                  itemId={item.id}
-                  onChoose={(choice) => {
-                    void device
-                      .resolve(item.id, choice)
-                      .then(() => focusLater(id('title')))
-                      .catch(() => setStorageError('Your choice could not be saved. Try again.'));
-                  }}
-                />
-              )}
-            </li>
-          ))}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
 

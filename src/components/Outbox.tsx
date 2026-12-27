@@ -11,7 +11,9 @@ function describe({ before, after }: Mutation): string {
 
 /** The queue, printed like a till receipt: oldest first. */
 export function Outbox({ outbox }: { outbox: readonly Entry[] }) {
-  const conflicted = new Set(outbox.filter((e) => e.conflict).map((e) => e.mutation.itemId));
+  const stuck = new Set(
+    outbox.filter((e) => e.conflict ?? e.refusal).map((e) => e.mutation.itemId),
+  );
   const next = nextToSend(outbox)?.id;
   return (
     <div className="receipt">
@@ -20,13 +22,13 @@ export function Outbox({ outbox }: { outbox: readonly Entry[] }) {
         <p>Empty.</p>
       ) : (
         <ol>
-          {outbox.map(({ mutation, conflict }) => (
+          {outbox.map(({ mutation, conflict, refusal }) => (
             <li key={mutation.id}>
               <span>{describe(mutation)}</span>
               <span>
-                {conflict
+                {conflict || refusal
                   ? 'refused'
-                  : conflicted.has(mutation.itemId)
+                  : stuck.has(mutation.itemId)
                     ? 'held'
                     : mutation.id === next
                       ? 'next'

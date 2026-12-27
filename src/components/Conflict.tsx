@@ -21,8 +21,22 @@ const Version = ({ title, fields }: { title: string; fields: Fields | null }) =>
 export function Conflict(props: {
   outbox: readonly Entry[];
   itemId: string;
+  name: string;
   onChoose: (choice: 'mine' | 'theirs') => void;
 }) {
+  const refusal = props.outbox.find((entry) => entry.mutation.itemId === props.itemId)?.refusal;
+  if (refusal) {
+    return (
+      <div className="conflict" role="group" aria-label={`Refused change to ${props.name}`}>
+        <p>The server did not accept this change. {refusal}</p>
+        <div className="choices">
+          <button type="button" onClick={() => props.onChoose('theirs')}>
+            Discard my changes to this item
+          </button>
+        </div>
+      </div>
+    );
+  }
   const comparison = compare(props.outbox, props.itemId);
   if (!comparison) return null;
   const { mine, theirs } = comparison;
@@ -33,7 +47,11 @@ export function Conflict(props: {
       : ['Keep my version', 'Use the server version'];
 
   return (
-    <div className="conflict" role="group" aria-label="Conflict: choose a version">
+    <div
+      className="conflict"
+      role="group"
+      aria-label={`Conflict on ${props.name}: choose a version`}
+    >
       <p>
         {!theirs
           ? 'The other phone deleted this while you were changing it.'

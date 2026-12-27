@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { CONFIRMED, open, phone, test } from './helpers.ts';
 
 test('a change made offline survives a reload and syncs on reconnect', async ({ page }) => {
@@ -61,6 +61,18 @@ test('two tabs on the same phone share one queue and send each change once', asy
   context,
   page,
 }) => {
+  // The server is inside each page: count the requests as they are built.
+  await context.addInitScript(() => {
+    const Native = window.Request;
+    window.Request = class extends Native {
+      constructor(input: RequestInfo | URL, init?: RequestInit) {
+        super(input, init);
+        if (this.url.endsWith('/api/mutations')) {
+          document.body.dataset['sent'] = String(Number(document.body.dataset['sent'] ?? 0) + 1);
+        }
+      }
+    };
+  });
   await open(page);
   const second = await context.newPage();
   await open(second);
@@ -74,12 +86,22 @@ test('two tabs on the same phone share one queue and send each change once', asy
   await expect(two.outbox).toHaveCount(2);
 
   await two.online.check();
+  // While the first tab's queue is going out, ask the other tab to send too.
+  await page
+    .getByRole('region', { name: 'Alex’s phone' })
+    .getByRole('button', { name: 'Sync now' })
+    .click();
   for (const tab of [one, two]) {
     await expect(tab.status).toHaveText(CONFIRMED);
     await expect(tab.row('Lemons')).toHaveCount(1);
     await expect(tab.row('Honey')).toHaveCount(1);
   }
+  // One request per change, whichever tab sent it.
+  expect((await sentBy(page)) + (await sentBy(second))).toBe(2);
 });
+
+const sentBy = async (page: Page) =>
+  Number((await page.locator('body').getAttribute('data-sent')) ?? 0);
 
 test('the same field changed on both phones asks for a choice and then converges', async ({
   page,
@@ -87,7 +109,9 @@ test('the same field changed on both phones asks for a choice and then converges
   await open(page);
   await page.getByRole('button', { name: 'Reset and stage a conflict' }).click();
   const [alex, sam] = [phone(page, 'Alex'), phone(page, 'Sam')];
-  const conflict = sam.root.getByRole('group', { name: 'Conflict: choose a version' });
+  const conflict = sam.root.getByRole('group', {
+    name: 'Conflict on Jumbo oats: choose a version',
+  });
   await expect(conflict).toContainText('Jumbo oats');
   await expect(conflict).toContainText('Porridge oats');
   await expect(sam.status).toContainText('Needs your choice');

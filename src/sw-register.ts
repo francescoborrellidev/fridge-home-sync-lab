@@ -5,6 +5,11 @@ export async function registerServiceWorker(onUpdate: (apply: () => void) => voi
   const isUpdate = () => navigator.serviceWorker.controller !== null;
   const offer = (worker: ServiceWorker) =>
     onUpdate(() => {
+      // Another tab may have accepted it already: then there is nothing left to wait for.
+      if (worker.state !== 'installed') {
+        location.reload();
+        return;
+      }
       navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
         once: true,
       });

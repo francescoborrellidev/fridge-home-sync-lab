@@ -79,7 +79,7 @@ button {
   font-weight: 600;
   transition: background-color 120ms ease-out;
 }
-button:hover:not(:disabled) {
+button:hover:not(:disabled, [aria-disabled='true']) {
   background: #efe9d8;
 }
 button.primary {
@@ -90,7 +90,9 @@ button.primary {
 button.primary:hover:not(:disabled) {
   background: #0d302b;
 }
-button:disabled {
+button:disabled,
+button[aria-disabled='true'],
+.buy input[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;
 }
@@ -303,7 +305,8 @@ button:disabled {
   color: var(--ink);
   font-weight: 600;
 }
-[data-state='conflict'] .stamp {
+[data-state='conflict'] .stamp,
+[data-state='refused'] .stamp {
   background: var(--warn);
   color: var(--paper);
   font-weight: 700;

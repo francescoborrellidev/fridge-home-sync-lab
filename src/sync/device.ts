@@ -51,39 +51,51 @@ export function createDevice(
   const refresh = async () => emit({ data: await box.read() });
   const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-  const transport = transportFor(() => {
+  const report = (error: unknown) => emit({ error: describe(error) });
+
+  const raw = transportFor(() => {
     const { fault } = snapshot;
     if (fault !== 'none') emit({ fault: 'none' });
     return fault;
   });
+  const transport: Transport = {
+    send: (mutation) => {
+      emit({ syncing: true });
+      return raw.send(mutation);
+    },
+    list: () => raw.list(),
+  };
 
   // One synchronization at a time per device, across every open tab.
   const locked = <T>(task: () => Promise<T>) => navigator.locks.request(`sync-lab:${name}`, task);
 
   const sync = async (): Promise<void> => {
     clearTimeout(timer);
-    await locked(async () => {
-      try {
-        const data = await box.read();
-        if (!data.online) return;
-        emit({ data, syncing: data.outbox.length > 0 });
-        await syncOnce(box, transport);
-        failures = 0;
-        emit({ error: null });
-      } catch (error) {
-        failures += 1;
-        emit({ error: describe(error) });
-      }
-      emit({ syncing: false });
-      await refresh();
-    });
-    changed();
-    clearTimeout(timer);
-    if (running) timer = setTimeout(() => void sync(), failures ? backoff(failures) : POLL_MS);
+    try {
+      await locked(async () => {
+        try {
+          await syncOnce(box, transport);
+          failures = 0;
+          emit({ error: null });
+        } finally {
+          emit({ syncing: false });
+          await refresh();
+        }
+      });
+    } catch (error) {
+      failures += 1;
+      report(error);
+    } finally {
+      // Whatever failed, the next attempt is scheduled.
+      changed();
+      clearTimeout(timer);
+      if (running) timer = setTimeout(() => void sync(), failures ? backoff(failures) : POLL_MS);
+    }
   };
 
   const saved = async () => {
-    await refresh();
+    // The change is stored: failing to read it back must not make it look lost.
+    await refresh().catch(report);
     changed();
     void sync();
   };
@@ -106,7 +118,9 @@ export function createDevice(
     locked,
     start() {
       running = true;
-      void refresh().then(retryNow);
+      void refresh()
+        .catch(report)
+        .finally(() => void retryNow());
     },
     stop() {
       running = false;
@@ -123,18 +137,24 @@ export function createDevice(
     },
     async setOnline(online: boolean) {
       // The switch moves at once; the stored value follows.
-      if (snapshot.data) emit({ data: { ...snapshot.data, online } });
-      await box.update((state) => ({ ...state, online }));
+      const { data } = snapshot;
+      if (data) emit({ data: { ...data, online } });
+      try {
+        await box.update((state) => ({ ...state, online }));
+      } catch (error) {
+        emit({ data });
+        throw error;
+      }
       failures = 0;
       emit({ error: null });
-      await refresh();
+      await refresh().catch(report);
       changed();
       if (online) await sync();
     },
     setFault: (fault: Fault) => emit({ fault }),
     /** Forget everything on this device. Call inside `locked`. */
     async wipe(items: Item[]) {
-      await box.update(() => emptyDevice(items));
+      await box.update(() => ({ ...emptyDevice(items), loaded: true }));
       failures = 0;
       emit({ error: null, fault: 'none' });
       await refresh();

@@ -32,6 +32,11 @@ export function createTransport(
       const response = await fetcher(apiRequest('/api/mutations', origin, mutation));
       // The server has handled it; the device never finds out.
       if (fault === 'lose-response') throw new Error('The response was lost on the way back.');
+      // Sending the same invalid request again cannot help; anything else might pass later.
+      if (response.status === 400 || response.status === 413) {
+        const { error } = (await response.json()) as { error: { message: string } };
+        return { status: 'refused', message: error.message };
+      }
       if (response.status !== 200 && response.status !== 409) {
         throw new Error(`The server answered ${response.status}.`);
       }

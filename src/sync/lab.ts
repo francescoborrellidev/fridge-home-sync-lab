@@ -3,6 +3,7 @@ import { createApi } from '../../shared/api.ts';
 import { fieldsOf } from '../../shared/domain.ts';
 import { SEED } from '../../shared/seed.ts';
 import { createBoxStore, serverState } from '../../shared/store.ts';
+import { boxName } from './box-name.ts';
 import { createDevice, type Device, type DeviceName } from './device.ts';
 import { emptyDevice } from './engine.ts';
 import { idbBox } from './idb.ts';
@@ -11,7 +12,7 @@ import { apiRequest, createTransport, readItems, type Fetcher } from './transpor
 export const usesWorker = import.meta.env.MODE === 'worker';
 
 function simulatedServer(): Fetcher {
-  const store = createBoxStore(idbBox('sync-lab:server', serverState(SEED)), SEED);
+  const store = createBoxStore(idbBox(boxName(false, 'server'), serverState(SEED)), SEED);
   // An exception in the simulated server must show up in the browser console.
   const api = createApi(store, reportError);
   return async (request) => {
@@ -27,7 +28,7 @@ const changed = () => channel.postMessage('changed');
 const device = (name: DeviceName) =>
   createDevice(
     name,
-    idbBox(`sync-lab:${name}`, emptyDevice([])),
+    idbBox(boxName(usesWorker, name), emptyDevice([])),
     (takeFault) => createTransport(fetcher, location.origin, takeFault),
     changed,
   );

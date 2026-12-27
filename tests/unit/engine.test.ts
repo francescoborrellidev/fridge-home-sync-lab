@@ -45,7 +45,7 @@ beforeEach(() => {
     },
     list: () => transport.list(),
   };
-  listServer = () => store.list();
+  listServer = async () => (await store.list()).filter((item) => !item.deleted);
   alex = memoryBox(emptyDevice([]));
   sam = memoryBox(emptyDevice([]));
 });
